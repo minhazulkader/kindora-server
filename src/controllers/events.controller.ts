@@ -1,6 +1,22 @@
+
 import { Request, Response } from "express";
 import { ObjectId } from "mongodb";
-import { getDB } from "../config/db";
+import { getDB } from "../config/db.js";
+
+type AuthUser = {
+  id: string;
+  email: string;
+};
+
+const getAuthenticatedUser = (res: Response): AuthUser | null => {
+  const user = res.locals.user as AuthUser | undefined;
+
+  if (!user?.id || !user?.email) {
+    return null;
+  }
+
+  return user;
+};
 
 const getValidObjectId = (id: string | string[]): ObjectId | null => {
   if (typeof id !== "string" || !ObjectId.isValid(id)) {
@@ -87,18 +103,19 @@ export const createEvent = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { title, description, type, image, location, date, creatorEmail } =
-      req.body;
+    const user = getAuthenticatedUser(res);
 
-    if (
-      !title ||
-      !description ||
-      !type ||
-      !image ||
-      !location ||
-      !date ||
-      !creatorEmail
-    ) {
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const { title, description, type, image, location, date } = req.body;
+
+    if (!title || !description || !type || !image || !location || !date) {
       res.status(400).json({
         success: false,
         message: "All fields are required",
@@ -123,7 +140,8 @@ export const createEvent = async (
       image: String(image).trim(),
       location: String(location).trim(),
       date: eventDate.toISOString(),
-      creatorEmail: String(creatorEmail).trim().toLowerCase(),
+      creatorId: user.id,
+      creatorEmail: user.email.toLowerCase(),
       createdAt: new Date().toISOString(),
     };
 
@@ -147,12 +165,22 @@ export const createEvent = async (
   }
 };
 
-// Update event
+// Update event - Only the creator can update
 export const updateEvent = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   try {
+    const user = getAuthenticatedUser(res);
+
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
     const eventId = getValidObjectId(req.params.id);
 
     if (!eventId) {
@@ -213,14 +241,20 @@ export const updateEvent = async (
     }
 
     const result = await getEventsCollection().updateOne(
-      { _id: eventId },
+      {
+        _id: eventId,
+        $or: [
+          { creatorId: user.id },
+          { creatorEmail: user.email.toLowerCase() },
+        ],
+      },
       { $set: updates },
     );
 
     if (result.matchedCount === 0) {
       res.status(404).json({
         success: false,
-        message: "Event not found",
+        message: "Event not found or you are not the owner",
       });
       return;
     }
@@ -239,12 +273,22 @@ export const updateEvent = async (
   }
 };
 
-// Delete event
+// Delete event - Only the creator can delete
 export const deleteEvent = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   try {
+    const user = getAuthenticatedUser(res);
+
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
     const eventId = getValidObjectId(req.params.id);
 
     if (!eventId) {
@@ -257,12 +301,16 @@ export const deleteEvent = async (
 
     const result = await getEventsCollection().deleteOne({
       _id: eventId,
+      $or: [
+        { creatorId: user.id },
+        { creatorEmail: user.email.toLowerCase() },
+      ],
     });
 
     if (result.deletedCount === 0) {
       res.status(404).json({
         success: false,
-        message: "Event not found",
+        message: "Event not found or you are not the owner",
       });
       return;
     }

@@ -1,12 +1,15 @@
 
 import { Router } from "express";
+
 import {
   getUpcomingEvents,
   getEventById,
   createEvent,
   updateEvent,
   deleteEvent,
-} from "../controllers/events.controller";
+} from "../controllers/events.controller.js";
+
+import { requireAuth } from "../middleware/auth.middleware.js";
 
 const router = Router();
 
@@ -14,9 +17,9 @@ const router = Router();
 router.get("/", getUpcomingEvents);
 router.get("/:id", getEventById);
 
-// Temporary: Authentication protection will be added before final deployment
-router.post("/", createEvent);
-router.put("/:id", updateEvent);
-router.delete("/:id", deleteEvent);
+// Protected routes
+router.post("/", requireAuth, createEvent);
+router.put("/:id", requireAuth, updateEvent);
+router.delete("/:id", requireAuth, deleteEvent);
 
 export default router;

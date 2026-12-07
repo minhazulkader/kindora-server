@@ -1,26 +1,34 @@
-
 import "dotenv/config";
-import eventsRoutes from "./routes/events.routes";
 import express, { Request, Response } from "express";
 import cors from "cors";
-import { connectDB } from "./config/db";
+import { toNodeHandler } from "better-auth/node";
+import { initializeAuth, getAuth } from "./config/auth.js";
+import { connectDB } from "./config/db.js";
+import { createAuth } from "./config/auth.js";
+import eventsRoutes from "./routes/events.routes.js";
 
 const app = express();
 
 app.use(cors());
-app.use(express.json());
-app.use("/api/events", eventsRoutes);
+
 const PORT = Number(process.env.PORT) || 5000;
 
-// Health check route
 app.get("/", (req: Request, res: Response) => {
   res.status(200).send("Kindora Server is Running!");
 });
 
-// Start server
 const startServer = async (): Promise<void> => {
   try {
     await connectDB();
+
+    initializeAuth();
+
+    // BetterAuth handler
+    app.all("/api/auth/*splat", toNodeHandler(getAuth()));
+
+    app.use(express.json());
+
+    app.use("/api/events", eventsRoutes);
 
     app.listen(PORT, () => {
       console.log(`Kindora server running on port ${PORT}`);
