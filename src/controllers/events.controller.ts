@@ -328,3 +328,45 @@ export const deleteEvent = async (
     });
   }
 };
+
+
+// Get events created by the logged-in user
+export const getMyEvents = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const user = res.locals.user;
+
+    if (!user?.id || !user?.email) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const myEvents = await getDB()
+      .collection("events")
+      .find({
+        $or: [
+          { creatorId: user.id },
+          { creatorEmail: user.email.toLowerCase() },
+        ],
+      })
+      .sort({ date: 1 })
+      .toArray();
+
+    res.status(200).json({
+      success: true,
+      data: myEvents,
+    });
+  } catch (error) {
+    console.error("Get my events error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch your events",
+    });
+  }
+};
