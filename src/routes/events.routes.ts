@@ -9,7 +9,7 @@ import {
   deleteEvent,
 } from "../controllers/events.controller.js";
 
-import { requireAuth } from "../middleware/auth.middleware.js";
+import { requireJwtAuth } from "../middleware/jwt.middleware.js";
 
 const router = Router();
 
@@ -17,9 +17,9 @@ const router = Router();
 router.get("/", getUpcomingEvents);
 router.get("/:id", getEventById);
 
-// Protected routes
-router.post("/", requireAuth, createEvent);
-router.put("/:id", requireAuth, updateEvent);
-router.delete("/:id", requireAuth, deleteEvent);
+// Protected routes - JWT required
+router.post("/", requireJwtAuth, createEvent);
+router.put("/:id", requireJwtAuth, updateEvent);
+router.delete("/:id", requireJwtAuth, deleteEvent);
 
 export default router;
