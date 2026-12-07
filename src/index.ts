@@ -6,10 +6,16 @@ import { initializeAuth, getAuth } from "./config/auth.js";
 import { connectDB } from "./config/db.js";
 import { createAuth } from "./config/auth.js";
 import eventsRoutes from "./routes/events.routes.js";
+import joinsRoutes from "./routes/joins.routes.js";
 
 const app = express();
 
-app.use(cors());
+app.use(
+  cors({
+    origin: "http://localhost:3000",
+    credentials: true,
+  }),
+);
 
 const PORT = Number(process.env.PORT) || 5000;
 
@@ -29,7 +35,7 @@ const startServer = async (): Promise<void> => {
     app.use(express.json());
 
     app.use("/api/events", eventsRoutes);
-
+    app.use("/api/joins", joinsRoutes);
     app.listen(PORT, () => {
       console.log(`Kindora server running on port ${PORT}`);
     });
